@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laudo integrado de exames</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar no-print">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Laudo integrado de exames</div>
+  <button class="btn ghost" id="openSettings">Configurações</button>
+</header>
+
+<main class="app no-print" id="workspace">
+  <div class="banner warn" id="setupBanner" hidden></div>
+
+  <section class="card">
+    <h2><span class="step">1</span>Exames do paciente</h2>
+    <label class="drop" id="drop" for="fileInput">
+      <input type="file" id="fileInput" accept="image/*,application/pdf" multiple hidden>
+      <strong>Arraste as imagens e PDFs dos exames para cá</strong>
+      <span>ou clique para escolher. Cada arquivo é lido, classificado e datado automaticamente.</span>
+    </label>
+    <div class="banner warn" id="mixBanner" hidden></div>
+    <div class="exams" id="exams"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>Paciente e contexto</h2>
+    <div class="grid">
+      <label class="span2">Nome do paciente<input id="patientName" placeholder="Preenchido a partir dos exames"></label>
+      <label>Nascimento<input id="patientDob" type="date"></label>
+      <label>Prontuário / ID<input id="patientId"></label>
+      <label class="span4">Contexto clínico <small>(queixa, acuidade, comorbidades, tratamentos prévios)</small>
+        <textarea id="context" rows="3"></textarea></label>
+      <label class="span4">Tratamento em curso ou proposto <small>(orienta a revisão de riscos e benefícios)</small>
+        <textarea id="treatment" rows="2"></textarea></label>
+    </div>
+  </section>
+
+  <section class="card generate">
+    <h2><span class="step">3</span>Laudo</h2>
+    <div class="row">
+      <label class="inline">Extensão total
+        <select id="pages">
+          <option value="2">2 páginas</option><option value="2.5">2,5 páginas</option>
+          <option value="3">3 páginas</option><option value="3.5" selected>3,5 páginas</option>
+          <option value="4">4 páginas</option><option value="4.5">4,5 páginas</option>
+          <option value="5">5 páginas</option>
+        </select>
+      </label>
+      <label class="inline check"><input type="checkbox" id="withReview" checked>Incluir revisão da literatura</label>
+      <button class="btn primary" id="generate" disabled>Gerar laudo</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </section>
+</main>
+
+<section class="report-wrap" id="reportWrap" hidden>
+  <div class="toolbar no-print">
+    <span class="pagecount" id="pageCount"></span>
+    <span class="hint">Clique no texto para editar antes de imprimir.</span>
+    <button class="btn ghost" id="redoReview" hidden>Refazer revisão</button>
+    <button class="btn primary" id="print">Imprimir / salvar PDF</button>
+  </div>
+  <div class="banner warn no-print" id="reportBanner" hidden></div>
+  <article class="sheet" id="sheet">
+    <header class="doc-head">
+      <div class="clinic" id="docClinic"></div>
+      <h1>Laudo Integrado de Exames</h1>
+      <div class="doc-date" id="docDate"></div>
+    </header>
+    <dl class="patient" id="docPatient"></dl>
+    <div class="body" id="laudoBody" contenteditable="true" spellcheck="true"></div>
+    <section id="reviewSection" hidden>
+      <h2 class="part">Revisão da literatura: riscos e benefícios do tratamento</h2>
+      <div class="body" id="reviewBody" contenteditable="true" spellcheck="true"></div>
+      <h2 class="part refs-title">Referências</h2>
+      <ol class="refs" id="refs" contenteditable="true"></ol>
+    </section>
+    <footer class="sign">
+      <div class="sig"><div class="line"></div><div id="docDoctor"></div></div>
+      <p class="disclaimer">Documento elaborado com apoio de inteligência artificial, a partir dos exames apresentados, e revisado pelo médico responsável. A interpretação deve ser correlacionada com o exame clínico.</p>
+    </footer>
+  </article>
+</section>
+
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <h2>Configurações</h2>
+    <fieldset>
+      <legend>Chaves de API</legend>
+      <label>Gemini <small id="geminiKeyHint"></small><input id="geminiKey" type="password" autocomplete="off"></label>
+      <label>Perplexity <small id="pplxKeyHint"></small><input id="pplxKey" type="password" autocomplete="off"></label>
+      <p class="note">Guardadas apenas neste navegador e enviadas ao servidor local do aplicativo a cada pedido.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Modelos</legend>
+      <label>Leitura dos exames (Gemini)<input id="geminiModel" list="geminiModels"><datalist id="geminiModels"></datalist></label>
+      <label>Laudo (Perplexity Orchestrator) <small>precisa aceitar imagens</small><input id="orchModel" list="orchModels" placeholder="provedor/modelo"><datalist id="orchModels"></datalist></label>
+      <label>Revisão da literatura (Perplexity Sonar)<input id="reviewModel" list="reviewModels"><datalist id="reviewModels"><option value="sonar-pro"><option value="sonar-reasoning-pro"><option value="sonar-deep-research"><option value="sonar"></datalist></label>
+      <div class="row"><button type="button" class="btn ghost" id="loadModels">Carregar listas de modelos</button><span class="note" id="modelsMsg"></span></div>
+      <label class="check"><input type="checkbox" id="sendImages">Enviar as imagens ao Perplexity junto com a leitura do Gemini</label>
+    </fieldset>
+    <fieldset>
+      <legend>Cabeçalho e assinatura</legend>
+      <label>Clínica<input id="clinic"></label>
+      <label>Médico responsável<input id="doctor"></label>
+      <label>CRM / RQE<input id="crm"></label>
+    </fieldset>
+    <div class="row end"><button class="btn primary" value="ok">Salvar</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
